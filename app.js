@@ -2,8 +2,13 @@ const express = require('express');
 const cors = require('cors');
 const swaggerUi = require('swagger-ui-express');
 const swaggerJSDoc = require('swagger-jsdoc');
+const connectDB = require('./config/db'); // Importa a conexão
 
 const app = express();
+
+// Conectar ao Banco de Dados
+connectDB();
+
 app.use(cors());
 app.use(express.json());
 
@@ -15,7 +20,7 @@ app.use('/api/product', require('./routes/product'));
 app.use('/api/campaign', require('./routes/campaign'));
 app.use('/api/order', require('./routes/order'));
 
-// Swagger config
+// Configuração Swagger (Mantida igual)
 const options = {
   definition: {
     openapi: '3.0.0',

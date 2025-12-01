@@ -1,35 +1,20 @@
 const express = require('express');
-const fs = require('fs');
-const path = require('path');
 const router = express.Router();
+const Order = require('../models/Order');
+const Product = require('../models/Product');
 
-const file = path.join(__dirname, '..', 'data', 'order.json');
-const productFile = path.join(__dirname, '..', 'data', 'product.json');
-
-function readData() {
-  try {
-    return JSON.parse(fs.readFileSync(file, 'utf-8'));
-  } catch (e) { return []; }
-}
-function writeData(data) {
-  fs.writeFileSync(file, JSON.stringify(data, null, 2));
-}
-function readProducts() {
-  try {
-    return JSON.parse(fs.readFileSync(productFile, 'utf-8'));
-  } catch (e) { return []; }
-}
-function genId() {
-  return Math.random().toString(36).slice(2) + Date.now().toString(36);
-}
-function computeTotal(items) {
-  const products = readProducts();
+// Função auxiliar para calcular o total
+async function calculateOrderTotal(items) {
   let total = 0;
-  for (const it of (items || [])) {
-    const p = products.find(pp => pp.id === it.product_id);
-    const price = (it.unit_price != null) ? Number(it.unit_price) : (p ? Number(p.price) : 0);
-    const qty = Number(it.quantity || 0);
-    total += price * qty;
+  // Itera sobre os itens do pedido para pegar o preço atual do produto no banco
+  for (const item of items) {
+    const product = await Product.findById(item.product_id);
+    if (product) {
+      // Se o preço unitário não foi enviado, usa o do cadastro do produto
+      const unitPrice = item.unit_price ? Number(item.unit_price) : Number(product.price);
+      item.unit_price = unitPrice; // Atualiza o item com o preço usado
+      total += unitPrice * Number(item.quantity);
+    }
   }
   return Math.round(total * 100) / 100;
 }
@@ -37,159 +22,84 @@ function computeTotal(items) {
 /**
  * @swagger
  * tags:
- *   name: order
- *   description: CRUD de pedidos (Gustavo Menezes)
+ * name: order
+ * description: CRUD de Pedidos
  */
 
-/**
- * @swagger
- * /api/order:
- *   get:
- *     summary: Lista todos os pedidos
- *     tags: [order]
- *     responses:
- *       200:
- *         description: Lista de pedidos
- */
-router.get('/', (req, res) => {
-  res.json(readData());
+router.get('/', async (req, res) => {
+  try {
+    const orders = await Order.find().populate('store_id').populate('items.product_id');
+    res.json(orders);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
 });
 
-/**
- * @swagger
- * /api/order/search:
- *   get:
- *     summary: Busca pedidos por intervalo de data (?start=YYYY-MM-DD&end=YYYY-MM-DD)
- *     tags: [order]
- *     parameters:
- *       - in: query
- *         name: start
- *         schema: { type: string }
- *       - in: query
- *         name: end
- *         schema: { type: string }
- *     responses:
- *       200:
- *         description: Pedidos no intervalo
- */
-router.get('/search', (req, res) => {
-  const data = readData();
-  const start = req.query.start ? new Date(req.query.start) : null;
-  const end = req.query.end ? new Date(req.query.end) : null;
-  const result = data.filter(o => {
-    const d = new Date(o.date);
-    if (start && d < start) return false;
-    if (end && d > end) return false;
-    return true;
-  });
-  res.json(result);
+router.get('/search', async (req, res) => {
+  const { start, end } = req.query;
+  const query = {};
+  
+  if (start || end) {
+    query.date = {};
+    if (start) query.date.$gte = new Date(start);
+    if (end) query.date.$lte = new Date(end);
+  }
+
+  try {
+    const results = await Order.find(query).populate('store_id');
+    res.json(results);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
 });
 
-/**
- * @swagger
- * /api/order/{id}:
- *   get:
- *     summary: Busca pedido por ID
- *     tags: [order]
- *     parameters:
- *       - in: path
- *         name: id
- *         schema: { type: string }
- *         required: true
- *     responses:
- *       200:
- *         description: Pedido
- *       404:
- *         description: Não encontrado
- */
-router.get('/:id', (req, res) => {
-  const data = readData();
-  const found = data.find(o => o.id === req.params.id);
-  if (!found) return res.status(404).send('Não encontrado');
-  res.json(found);
+router.get('/:id', async (req, res) => {
+  try {
+    const order = await Order.findById(req.params.id).populate('store_id').populate('items.product_id');
+    if (!order) return res.status(404).send('Não encontrado');
+    res.json(order);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
 });
 
-/**
- * @swagger
- * /api/order:
- *   post:
- *     summary: Cria novo pedido (total recalculado automaticamente)
- *     tags: [order]
- *     requestBody:
- *       required: true
- *       content:
- *         application/json:
- *           schema:
- *             type: object
- *     responses:
- *       201:
- *         description: Criado
- */
-router.post('/', (req, res) => {
-  const data = readData();
-  const record = { id: genId(), ...req.body };
-  record.total_amount = computeTotal(record.items);
-  data.push(record);
-  writeData(data);
-  res.status(201).json(record);
+router.post('/', async (req, res) => {
+  try {
+    const orderData = { ...req.body };
+    // Calcula o total automaticamente baseado nos produtos
+    if (orderData.items && orderData.items.length > 0) {
+      orderData.total_amount = await calculateOrderTotal(orderData.items);
+    }
+    const newOrder = await Order.create(orderData);
+    res.status(201).json(newOrder);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
 });
 
-/**
- * @swagger
- * /api/order/{id}:
- *   put:
- *     summary: Atualiza pedido (total recalculado automaticamente)
- *     tags: [order]
- *     parameters:
- *       - in: path
- *         name: id
- *         schema: { type: string }
- *         required: true
- *     requestBody:
- *       required: true
- *       content:
- *         application/json:
- *           schema:
- *             type: object
- *     responses:
- *       200:
- *         description: Atualizado
- *       404:
- *         description: Não encontrado
- */
-router.put('/:id', (req, res) => {
-  const data = readData();
-  const idx = data.findIndex(o => o.id === req.params.id);
-  if (idx === -1) return res.status(404).send('Não encontrado');
-  const updated = { ...data[idx], ...req.body };
-  updated.total_amount = computeTotal(updated.items);
-  data[idx] = updated;
-  writeData(data);
-  res.json(updated);
+router.put('/:id', async (req, res) => {
+  try {
+    const orderData = { ...req.body };
+    // Recalcula total se houver itens na atualização
+    if (orderData.items && orderData.items.length > 0) {
+      orderData.total_amount = await calculateOrderTotal(orderData.items);
+    }
+    const updated = await Order.findByIdAndUpdate(req.params.id, orderData, { new: true });
+    if (!updated) return res.status(404).send('Não encontrado');
+    res.json(updated);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
 });
 
-/**
- * @swagger
- * /api/order/{id}:
- *   delete:
- *     summary: Remove pedido
- *     tags: [order]
- *     parameters:
- *       - in: path
- *         name: id
- *         schema: { type: string }
- *         required: true
- *     responses:
- *       204:
- *         description: Removido
- */
-router.delete('/:id', (req, res) => {
-  let data = readData();
-  const before = data.length;
-  data = data.filter(o => o.id !== req.params.id);
-  writeData(data);
-  if (data.length === before) return res.status(404).send('Não encontrado');
-  res.status(204).send();
+router.delete('/:id', async (req, res) => {
+  try {
+    const deleted = await Order.findByIdAndDelete(req.params.id);
+    if (!deleted) return res.status(404).send('Não encontrado');
+    res.status(204).send();
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
 });
 
 module.exports = router;
