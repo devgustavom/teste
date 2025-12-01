@@ -1,0 +1,11 @@
+[
+  {
+    "id": "p1",
+    "name": "Teclado e mouse",
+    "description": "Kit teclado e mouse sem fio",
+    "price": 200.0,
+    "stock_quantity": 8,
+    "supplier_id": "s1",
+    "status": "on"
+  }
+]

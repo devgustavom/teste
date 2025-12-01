@@ -1,0 +1,18 @@
+[
+  {
+    "id": "s1",
+    "supplier_name": "Judite Heeler",
+    "supplier_category": "Informatica, Segurança",
+    "contact_email": "j.heeler@gmail",
+    "phone_number": "48 9696 5858",
+    "status": "on"
+  },
+  {
+    "id": "menezws",
+    "supplier_name": "Gustavo menezes",
+    "supplier_category": "Informatica, Segurança",
+    "contact_email": "j.heeler@gmail",
+    "phone_number": "48 9696 5858",
+    "status": "on"
+  }
+]

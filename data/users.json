@@ -1,0 +1,11 @@
+[
+  {
+    "id": "u1",
+    "name": "Andre Faria Ruaro",
+    "contact_email": "andre.ruaro@unesc.net",
+    "user": "andre.ruaro",
+    "pwd": "hash-demo",
+    "level": "admin",
+    "status": "on"
+  }
+]

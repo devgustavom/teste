@@ -1,0 +1,19 @@
+{
+  "name": "central-compras",
+  "version": "1.0.0",
+  "description": "API Central de Compras - CRUD de users, supplier, store, product, campaign, order com Swagger",
+  "main": "app.js",
+  "scripts": {
+    "start": "node app.js",
+    "dev": "nodemon app.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "swagger-jsdoc": "^6.2.8",
+    "swagger-ui-express": "^5.0.1"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.0"
+  }
+}
