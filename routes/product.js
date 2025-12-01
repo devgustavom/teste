@@ -5,13 +5,22 @@ const Product = require('../models/Product');
 /**
  * @swagger
  * tags:
- * name: product
- * description: CRUD de Produtos
+ *   - name: product
+ *     description: CRUD de Produtos
  */
 
+/**
+ * @swagger
+ * /api/product:
+ *   get:
+ *     summary: Lista todos os produtos
+ *     tags: [product]
+ *     responses:
+ *       200:
+ *         description: Lista retornada com sucesso
+ */
 router.get('/', async (req, res) => {
   try {
-    // populate traz os dados do fornecedor ao invés de só o ID
     const products = await Product.find().populate('supplier_id');
     res.json(products);
   } catch (err) {
@@ -19,11 +28,26 @@ router.get('/', async (req, res) => {
   }
 });
 
+/**
+ * @swagger
+ * /api/product/search:
+ *   get:
+ *     summary: Busca produtos por nome (?name=)
+ *     tags: [product]
+ *     parameters:
+ *       - in: query
+ *         name: name
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: Registros encontrados
+ */
 router.get('/search', async (req, res) => {
   const name = req.query.name || '';
   try {
-    const results = await Product.find({ 
-      name: { $regex: name, $options: 'i' } 
+    const results = await Product.find({
+      name: { $regex: name, $options: 'i' }
     }).populate('supplier_id');
     res.json(results);
   } catch (err) {
@@ -31,6 +55,24 @@ router.get('/search', async (req, res) => {
   }
 });
 
+/**
+ * @swagger
+ * /api/product/{id}:
+ *   get:
+ *     summary: Busca um produto por ID
+ *     tags: [product]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: Produto retornado
+ *       404:
+ *         description: Não encontrado
+ */
 router.get('/:id', async (req, res) => {
   try {
     const product = await Product.findById(req.params.id).populate('supplier_id');
@@ -41,6 +83,22 @@ router.get('/:id', async (req, res) => {
   }
 });
 
+/**
+ * @swagger
+ * /api/product:
+ *   post:
+ *     summary: Cria um novo produto
+ *     tags: [product]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *     responses:
+ *       201:
+ *         description: Produto criado
+ */
 router.post('/', async (req, res) => {
   try {
     const newProduct = await Product.create(req.body);
@@ -50,9 +108,37 @@ router.post('/', async (req, res) => {
   }
 });
 
+/**
+ * @swagger
+ * /api/product/{id}:
+ *   put:
+ *     summary: Atualiza um produto
+ *     tags: [product]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *     responses:
+ *       200:
+ *         description: Atualizado com sucesso
+ *       404:
+ *         description: Não encontrado
+ */
 router.put('/:id', async (req, res) => {
   try {
-    const updated = await Product.findByIdAndUpdate(req.params.id, req.body, { new: true });
+    const updated = await Product.findByIdAndUpdate(
+      req.params.id,
+      req.body,
+      { new: true }
+    );
     if (!updated) return res.status(404).send('Não encontrado');
     res.json(updated);
   } catch (err) {
@@ -60,6 +146,24 @@ router.put('/:id', async (req, res) => {
   }
 });
 
+/**
+ * @swagger
+ * /api/product/{id}:
+ *   delete:
+ *     summary: Remove um produto
+ *     tags: [product]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *     responses:
+ *       204:
+ *         description: Removido
+ *       404:
+ *         description: Não encontrado
+ */
 router.delete('/:id', async (req, res) => {
   try {
     const deleted = await Product.findByIdAndDelete(req.params.id);

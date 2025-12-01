@@ -2,6 +2,17 @@
   "name": "central-compras",
   "version": "1.0.0",
   "description": "API Central de Compras - CRUD de users, supplier, store, product, campaign, order com Swagger",
+  "homepage": "https://github.com/devgustavom/teste#readme",
+  "bugs": {
+    "url": "https://github.com/devgustavom/teste/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/devgustavom/teste.git"
+  },
+  "license": "ISC",
+  "author": "",
+  "type": "commonjs",
   "main": "app.js",
   "scripts": {
     "start": "node app.js",
@@ -10,6 +21,7 @@
   "dependencies": {
     "cors": "^2.8.5",
     "express": "^4.21.2",
+    "lucide-react": "^0.555.0",
     "mongoose": "^9.0.0",
     "swagger-jsdoc": "^6.2.8",
     "swagger-ui-express": "^5.0.1"

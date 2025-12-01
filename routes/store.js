@@ -5,10 +5,20 @@ const Store = require('../models/Store');
 /**
  * @swagger
  * tags:
- * name: store
- * description: CRUD de Lojas
+ *   - name: store
+ *     description: CRUD de Lojas
  */
 
+/**
+ * @swagger
+ * /api/store:
+ *   get:
+ *     summary: Lista todas as lojas
+ *     tags: [store]
+ *     responses:
+ *       200:
+ *         description: Lista retornada com sucesso
+ */
 router.get('/', async (req, res) => {
   try {
     const stores = await Store.find();
@@ -18,11 +28,26 @@ router.get('/', async (req, res) => {
   }
 });
 
+/**
+ * @swagger
+ * /api/store/search:
+ *   get:
+ *     summary: Busca por nome da loja (?name=)
+ *     tags: [store]
+ *     parameters:
+ *       - in: query
+ *         name: name
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: Registros encontrados
+ */
 router.get('/search', async (req, res) => {
   const name = req.query.name || '';
   try {
-    const results = await Store.find({ 
-      store_name: { $regex: name, $options: 'i' } 
+    const results = await Store.find({
+      store_name: { $regex: name, $options: 'i' }
     });
     res.json(results);
   } catch (err) {
@@ -30,6 +55,24 @@ router.get('/search', async (req, res) => {
   }
 });
 
+/**
+ * @swagger
+ * /api/store/{id}:
+ *   get:
+ *     summary: Busca uma loja por ID
+ *     tags: [store]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: Registro retornado
+ *       404:
+ *         description: Não encontrado
+ */
 router.get('/:id', async (req, res) => {
   try {
     const store = await Store.findById(req.params.id);
@@ -40,6 +83,22 @@ router.get('/:id', async (req, res) => {
   }
 });
 
+/**
+ * @swagger
+ * /api/store:
+ *   post:
+ *     summary: Cria uma nova loja
+ *     tags: [store]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *     responses:
+ *       201:
+ *         description: Criado com sucesso
+ */
 router.post('/', async (req, res) => {
   try {
     const newStore = await Store.create(req.body);
@@ -49,9 +108,35 @@ router.post('/', async (req, res) => {
   }
 });
 
+/**
+ * @swagger
+ * /api/store/{id}:
+ *   put:
+ *     summary: Atualiza uma loja
+ *     tags: [store]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *     responses:
+ *       200:
+ *         description: Atualizado com sucesso
+ *       404:
+ *         description: Não encontrado
+ */
 router.put('/:id', async (req, res) => {
   try {
-    const updated = await Store.findByIdAndUpdate(req.params.id, req.body, { new: true });
+    const updated = await Store.findByIdAndUpdate(req.params.id, req.body, {
+      new: true
+    });
     if (!updated) return res.status(404).send('Não encontrado');
     res.json(updated);
   } catch (err) {
@@ -59,6 +144,24 @@ router.put('/:id', async (req, res) => {
   }
 });
 
+/**
+ * @swagger
+ * /api/store/{id}:
+ *   delete:
+ *     summary: Remove uma loja
+ *     tags: [store]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *     responses:
+ *       204:
+ *         description: Removido com sucesso
+ *       404:
+ *         description: Não encontrado
+ */
 router.delete('/:id', async (req, res) => {
   try {
     const deleted = await Store.findByIdAndDelete(req.params.id);
